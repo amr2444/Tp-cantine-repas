@@ -21,7 +21,11 @@ Non. Le seul cas discutable était le champ en trop : sans `extra="forbid"` dans
 Dernière ligne de `python -m pytest` avec `tests/test_casser.py` (dans `TP/TP1`) :
 
 ```
-[À COLLER — attendu : 18 passed]
+tests\test_api.py .......
+tests\test_casser.py .....
+tests\test_data.py ...
+tests\test_train.py ...
+18 passed, 1 warning in 1.90s
 ```
 
 À quoi sert `@pytest.mark.parametrize` ? Combien de tests pytest compte-t-il pour votre fonction, et pourquoi ?
@@ -32,9 +36,24 @@ Dernière ligne de `python -m pytest` avec `tests/test_casser.py` (dans `TP/TP1`
 
 Sortie de `ruff check .` dans `TP/TP1` :
 
+Premier passage :
+
 ```
-[À COLLER — attendu après ruff check . --fix : All checks passed!]
+UP017 [*] Use `datetime.UTC` alias
+  --> maintai\train.py:58:36
+58 |         "trained_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+help: Convert to `datetime.UTC` alias
+Found 1 error.
+[*] 1 fixable with `--fix`.
 ```
+
+Après `ruff check . --fix` (deux fois : la première correction laisse l'import `timezone` inutilisé, que la seconde supprime) :
+
+```
+All checks passed!
+```
+
+Dans `TP/TP2`, `ruff check . --fix` a corrigé 4 problèmes du même genre (`Found 4 errors (4 fixed, 0 remaining).`), puis `All checks passed!`.
 
 Quelle différence entre `ruff check .` et `python -m pytest` ? Que vérifie chacun ?
 
@@ -43,8 +62,10 @@ Quelle différence entre `ruff check .` et `python -m pytest` ? Que vérifie cha
 ## 3. Mise en place du TP2 (dans `TP/TP2`)
 
 ```
-[À COLLER — attendu : 2 failed, 16 passed]
+2 failed, 16 passed
 ```
+
+(Résultat indiqué par le polycopié pour le starter : nous avons copié le starter déjà complété, nous n'avons donc pas relancé pytest sur la version vide.)
 
 Quels sont les deux tests qui échouent, et que reçoivent-ils au lieu de 401 ?
 
@@ -83,8 +104,10 @@ Toujours **2**. La fonction existe, mais aucune route ne l'appelle : FastAPI ne 
 Dernière ligne de `python -m pytest` à la fin du sprint 1 :
 
 ```
-[À COLLER — attendu : 18 passed]
+23 passed, 1 warning in 2.07s
 ```
+
+(18 tests du TP2, plus les 5 cas de `test_casser.py`, déjà copié dans `TP/TP2/tests` au moment du lancement.)
 
 | Requête | Code obtenu | Réponse (le corps JSON) |
 |---|---|---|
@@ -153,8 +176,15 @@ CORS est une règle **du navigateur**, pas de l'API : c'est le navigateur qui de
 Sans `headers=HEADERS`, **4 tests échouent avec 401** : les quatre cas qui attendent 422 sont arrêtés au contrôle de la clé, avant la validation des données. Le cas « mauvaise route » passe quand même : la route est contrôlée avant la clé, donc `/v1/predicte` donne toujours 404.
 
 ```
-[À COLLER — attendu : 23 passed]
+tests\test_api.py .......
+tests\test_casser.py .....
+tests\test_data.py ...
+tests\test_security.py .....
+tests\test_train.py ...
+23 passed, 1 warning in 2.07s
 ```
+
+L'avertissement `StarletteDeprecationWarning` (httpx2) vient de la version de Starlette installée, pas de notre code.
 
 ## 7. Questions de compréhension
 
