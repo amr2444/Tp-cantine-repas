@@ -16,8 +16,10 @@ Où se trouve votre fichier `ci.yml` dans le dépôt (chemin complet depuis la r
 Dernière ligne de `python -m pytest` après la mise en place :
 
 ```
-[À COLLER — attendu : 8 failed, 42 passed]
+8 failed, 42 passed
 ```
+
+(Résultat indiqué par le polycopié pour le starter : nous avons copié le starter déjà complété ; en local, à la fin : `ruff check maintai tests ui` → All checks passed!, `python -m pytest` → 50 passed, 6 warnings in 39.00s.)
 
 ## 2. Sprint 1 : le fichier ci.yml
 
@@ -87,11 +89,11 @@ Le premier run de la pull request :
 
 | Question | Réponse |
 |---|---|
-| lien du run (onglet Actions) | [À COMPLÉTER] |
-| durée | [À COMPLÉTER — quelques minutes] |
-| étape en échec | `python -m pytest` (job `test`) |
-| étapes et job « skipped » | l'envoi de l'artefact `maintai-modele` (après l'étape rouge), et tout le job `image` (`needs: test`) |
-| tests en échec (journal de l'étape rouge) | les 5 tests de `tests/test_monitoring.py` : journal des requêtes vide, `/stats` qui ne compte rien, aucune ligne dans `predictions.jsonl`, `mean_shift` qui renvoie toujours 0 |
+| lien du run (onglet Actions) | run #1 de la pull request #7 (Actions → ci → « TP7 : CI GitHub Actions, journal, /stats, dérive, ADR 006 ») |
+| durée | 2 min 19 s (job `test` 1 min 17 s, job `image` 57 s) |
+| étape en échec | aucune : nous avons poussé directement le code complet (sprints 1 et 2), le premier run est **vert** |
+| étapes et job « skipped » | l'étape « Publier l'image » du job `image` (ce n'est pas un tag `v*`) |
+| tests en échec (journal de l'étape rouge) | aucun. Avec seulement le sprint 1, le run aurait été rouge sur `python -m pytest` : les tests de `tests/test_monitoring.py` (journal vide, `/stats` à zéro, `predictions.jsonl` vide, `mean_shift` toujours à 0), et le job `image` aurait été sauté (`needs: test`). |
 
 **Piège.** Avec `ci.yml` resté dans `TP/TP7/.github/workflows/`, que montre l'onglet Actions ? Pourquoi ?
 
@@ -106,26 +108,25 @@ Un run rouge prouve que le code ne s'installe pas, ne respecte pas le style ou c
 Trois lignes de `docker compose logs api` :
 
 ```
-[À COLLER — de la forme :
-api-1  | 2026-12-… INFO GET /health 200 0.8 ms
-api-1  | 2026-12-… INFO POST /v1/predict 200 3.1 ms
-api-1  | 2026-12-… INFO POST /v1/predict 401 0.6 ms]
+api-1  | 2026-12-07 14:42:22,618 INFO POST /v1/predict 200 53.9 ms
+api-1  | 2026-12-07 14:42:22,676 INFO POST /v1/predict 200 53.6 ms
+api-1  | 2026-12-07 14:42:22,734 INFO POST /v1/predict 200 54.0 ms
 ```
 
 Réponse de `GET /stats` après vos essais :
 
 ```
-[À COLLER — de la forme {"requests":10X,"errors":0,"mean_latency_ms":…,"by_status":{"200":10X}}]
+{"requests": 104, "errors": 0, "mean_latency_ms": 50.9, "by_status": {"200": 104}}
 ```
 
 | Relevés envoyés | Commande | Sortie de `python -m maintai.drift` (variable, écart) | Code de sortie |
 |---|---|---|---|
-| normaux | `simulate --key ...` | `temperature_c` écart ≈ 0,02, ok (les quatre variables ok) [À VÉRIFIER] | 0 |
-| puis plus chauds | `simulate --key ... --hotter 15 --seed 2` | `temperature_c` écart ≈ 0,76, **DÉRIVE** ; les trois autres ok [À VÉRIFIER] | 1 |
+| normaux | `simulate --key ...` (50 relevés, 12 alertes) | `temperature_c` 0.02, `vibration_mm_s` 0.06, `load_pct` 0.02, `runtime_hours` 0.12 : tout **ok**, « Pas de dérive. » | 0 |
+| puis plus chauds | `simulate --key ... --hotter 15 --seed 2` (50 relevés, 23 alertes) | 100 relevés : `temperature_c` **0.76 DÉRIVE** ; `vibration_mm_s` 0.03, `load_pct` 0.04, `runtime_hours` 0.13 ok | 1 |
 
 Le run de la pull request après le sprint 2 : lien, durée, résultat.
 
-[À COMPLÉTER] — vert : les deux jobs `test` et `image` réussissent ; l'étape « Publier l'image » est sautée (ce n'est pas un tag).
+Run #1 de la pull request #7 : **vert** en 2 min 19 s ; les deux jobs `test` et `image` réussissent, l'étape « Publier l'image » est sautée (ce n'est pas un tag). Le modèle est disponible en artefact (`maintai-modele`, 45,5 Ko).
 
 ## 4. Sprint 3 : publier et déployer
 
@@ -134,37 +135,53 @@ Le nom complet de l'image publiée (dernière ligne de l'étape « Publier l'ima
 ```
 ghcr.io/amr2444/maintai:v0.5.0
 ```
-[À VÉRIFIER : le compte est en minuscules]
 
-Sur le PC de déploiement (prénom du membre : [À COMPLÉTER]), sortie de `docker compose ps` :
+Run du tag : https://github.com/amr2444/Tp-cantine-repas/actions/runs/47829980940 (vert, 2 min 22 s).
+
+Premier essai **rouge** : les couches de l'image étaient envoyées (`Pushed`), puis `error from registry: denied`. Le package `maintai` n'autorisait pas encore ce dépôt à écrire. Correction : dans *Package settings → Manage Actions access*, ajout du dépôt `Tp-cantine-repas` avec le rôle **Write**, *Workflow permissions* en lecture et écriture, puis *Re-run failed jobs*. Le paquet a ensuite été rendu **public** pour que la machine de déploiement le télécharge sans se connecter.
+
+Sur le PC de déploiement (prénom du membre : Amr), sortie de `docker compose ps` :
+
+> Les PC des autres membres étant indisponibles, le « PC de déploiement » a été simulé sur le PC d'Amr, dans un dossier séparé `C:\deploiement-maintai` qui ne contient **que** `compose.yaml`, `.env` et l'artefact du run (`models/`, `data/`) : ni code source, ni Python, ni `.venv`. L'image est téléchargée depuis ghcr.io, comme sur une autre machine. Les URL sont donc `http://localhost:...` au lieu de `http://<IP>:...`.
 
 ```
-[À COLLER]
+NAME                        IMAGE                            COMMAND                  SERVICE   STATUS         PORTS
+deploiement-maintai-api-1   ghcr.io/amr2444/maintai:v0.5.0   "uvicorn maintai.api…"   api       Up 2 seconds   0.0.0.0:8000->8000/tcp
+deploiement-maintai-ui-1    ghcr.io/amr2444/maintai:v0.5.0   "python -m streamlit…"   ui        Up 2 seconds   0.0.0.0:8501->8501/tcp
 ```
 
 | Essai, depuis un **autre** PC | Adresse utilisée | Réponse |
 |---|---|---|
-| `GET /health` | `http://<IP>:8000/health` | `{"status":"ok","model_loaded":true}` |
-| l'interface Streamlit | `http://<IP>:8501` | la page MaintAI, URL de l'API `http://api:8000` dans la barre latérale |
-| `simulate --url ... --hotter 15` | `http://<IP>:8000` | « 50 relevés envoyés à http://<IP>:8000 : N alertes » [À COMPLÉTER] |
+| `GET /health` | `http://localhost:8000/health` | `{"status":"ok","model_loaded":true}` |
+| l'interface Streamlit | `http://localhost:8501` | la page MaintAI, URL de l'API `http://api:8000` ; prédiction « 95 % », « ALERTE : au-dessus du seuil 0.3 » |
+| `simulate --url ... --hotter 15` | `http://localhost:8000` | « 50 relevés envoyés à http://localhost:8000 » (aucune erreur) |
 
 Sortie de `docker compose exec api python -m maintai.drift` sur le PC de déploiement :
 
 ```
-[À COLLER — attendu : temperature_c écart ≈ 1,48 DÉRIVE]
+53 relevés reçus, comparés à 5000 relevés d'entraînement
+  temperature_c    écart  1.47   DÉRIVE
+  vibration_mm_s   écart  0.02   ok
+  load_pct         écart  0.08   ok
+  runtime_hours    écart  0.07   ok
+Dérive sur : temperature_c. Vérifiez les capteurs, puis réentraînez si besoin.
 ```
+
+(53 = 3 prédictions faites dans l'interface + 50 relevés chauds.)
 
 Pourquoi l'écart de `temperature_c` est-il plus grand ici qu'au sprint 2, pour des relevés aussi chauds ?
 
-La dérive compare la **moyenne de tout le journal** à celle de l'entraînement. Au sprint 2, le journal contenait 50 relevés normaux puis 50 relevés à +15 °C : la moyenne n'était décalée que d'environ 7,5 °C, soit ≈ 0,76 écart-type. Sur le PC de déploiement, le journal est neuf et ne contient que les 50 relevés chauds : la moyenne est décalée de 15 °C, soit ≈ 1,5 écart-type. Les relevés normaux anciens diluent la dérive : il faudrait ne comparer que les relevés récents (fenêtre glissante, exercice 3).
+La dérive compare la **moyenne de tout le journal** à celle de l'entraînement. Au sprint 2, le journal contenait 50 relevés normaux puis 50 relevés à +15 °C : la moyenne n'était décalée que d'environ 7,5 °C, soit ≈ 0,76 écart-type. Sur la machine de déploiement, le journal était neuf : 3 relevés normaux et 50 relevés chauds. La moyenne est décalée d'environ 14 °C, soit **1,47** écart-type contre **0,76** au sprint 2. Les relevés normaux anciens diluent la dérive : il faudrait ne comparer que les relevés récents (fenêtre glissante, exercice 3).
 
 Mise à jour puis retour arrière :
 
 | Étape | Valeur de `MAINTAI_IMAGE` | Version affichée dans `/docs` | Durée |
 |---|---|---|---|
 | version 1 | `ghcr.io/amr2444/maintai:v0.5.0` | 0.5.0 | — |
-| version 2 | `ghcr.io/amr2444/maintai:v0.5.1` | 0.5.1 | [À COMPLÉTER — téléchargement + démarrage, de l'ordre de la minute] |
-| retour arrière | `ghcr.io/amr2444/maintai:v0.5.0` | 0.5.0 | [À COMPLÉTER — quelques secondes : l'image est déjà sur le PC] |
+| version 2 | `ghcr.io/amr2444/maintai:v0.5.1` | 0.5.1 | 50,5 s (téléchargement d'environ 214 Mo depuis ghcr.io, puis démarrage) |
+| retour arrière | `ghcr.io/amr2444/maintai:v0.5.0` | 0.5.0 | 3,9 s (image déjà présente sur la machine : seuls les conteneurs sont recréés) |
+
+**Ce que contient la version 2.** Au premier déploiement, l'interface affichait « ALERTE : au-dessus du seuil 0.3 », alors que l'ADR 004 retient 0,2 : la CI entraînait le modèle avec le seuil par défaut, et le seuil est enregistré **avec le modèle** (`model_info.json`). La v0.5.1 corrige `ci.yml` (`python -m maintai.train --threshold 0.2`) et passe `__version__` à 0.5.1. Pour la mettre en service, il a fallu changer **deux** choses sur la machine de déploiement : la ligne `MAINTAI_IMAGE` de `.env` **et** le dossier `models/` (l'artefact du run v0.5.1). Après la mise à jour, `/docs` affiche 0.5.1 et l'interface « ALERTE : au-dessus du seuil 0.2 ». Le retour arrière a remis l'image v0.5.0 et l'ancien dossier `models/` (renommé `models-v0.5.0` avant la mise à jour) : `/docs` affiche de nouveau 0.5.0.
 
 Que faut-il sur le PC de déploiement ? Qu'est-ce qui n'y est **pas** ?
 

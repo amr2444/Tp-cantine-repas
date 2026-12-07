@@ -58,8 +58,8 @@ Point d'attention : les classes sont déséquilibrées (17,6 % de pannes seuleme
   **0,527**. Critère **atteint**, de justesse pour la précision.
 - **Mise à jour (TP5, suivi MLflow)** : sur les données du projet, la régression logistique
   au **seuil 0,2** obtient un rappel de **0,838** et une précision de **0,543** : le critère
-  reste atteint, avec un modèle plus simple à régler (le seuil se change sans réentraîner,
-  variable `MAINTAI_THRESHOLD`). Voir l'ADR 004.
+  reste atteint, avec un modèle plus simple à régler : le seuil est une option de
+  l'entraînement (`--threshold`), enregistrée avec le modèle dans `model_info.json`. Voir l'ADR 004.
 
 ## 6. Architecture
 
@@ -129,7 +129,8 @@ le rappel et la précision et réentraîner.
   MaintAI complète la maintenance préventive, il ne la remplace pas.
 - **Fausses alertes** : environ une alerte sur deux est fausse (précision 0,54). Si l'équipe
   perd confiance, elle ignorera les alertes. Il faut suivre ce chiffre en conditions réelles
-  et pouvoir remonter le seuil (`MAINTAI_THRESHOLD`) sans réentraîner.
+  et pouvoir remonter le seuil (`python -m maintai.train --threshold 0.25`, quelques secondes,
+  sans changer le code).
 - **Secrets** : la clé API est dans `.env`, exclu de Git et de l'image Docker ; une clé
   commitée par erreur doit être changée. La CI publie l'image avec un jeton temporaire
   (`GITHUB_TOKEN`), jamais écrit dans un fichier.
