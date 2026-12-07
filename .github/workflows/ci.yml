@@ -29,7 +29,7 @@ jobs:
       - run: pip install -e .
       - run: ruff check maintai tests ui       # 4. le style et les erreurs simples
       - run: python -m maintai.dataset         # 5. les données, puis le modèle
-      - run: python -m maintai.train
+      - run: python -m maintai.train --threshold 0.2   # le seuil retenu (ADR 004)
       - run: python -m pytest                  # 6. les tests : un seul échec et le run est rouge
       - uses: actions/upload-artifact@v6       # 7. le modèle produit, téléchargeable depuis la page du run
         with:
