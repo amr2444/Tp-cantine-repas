@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+# données et modèle : jamais dans Git (données versionnées avec DVC)
+/data/*
+!/data/.gitkeep
+!/data/*.dvc
+/models/*
+!/models/.gitkeep
+.env

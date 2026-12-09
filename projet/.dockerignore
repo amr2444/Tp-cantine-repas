@@ -1,0 +1,14 @@
+.git/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+# données, modèle et secret : ils arrivent au lancement
+data/
+models/
+.env
+.dvc/
+# ce qui ne sert pas à faire tourner l'application
+notebooks/
+tests/
+docs/
