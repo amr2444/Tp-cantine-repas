@@ -1,6 +1,6 @@
 # ADR 001 : Critère d'acceptation du modèle (seuil de 10 %)
 
-Date : 09/12/2026 · Auteurs : Benlaama Issam, El Bellaloui Amr
+Date : 09/12/2026 · Auteurs : Benlaama Issam, EL BELLAOUI Amr
 
 ## Contexte
 Un modèle de prévision n'a de valeur que s'il fait mieux que ce que le gestionnaire ferait sans lui. La méthode la plus simple est de reprendre la consommation de la même heure, une semaine avant : elle capte déjà le rythme horaire et le rythme de la semaine d'un bâtiment de bureaux. Il faut fixer, **avant** de regarder les résultats du test, à partir de quel gain un modèle mérite d'être mis en service.

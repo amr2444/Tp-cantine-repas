@@ -1,6 +1,6 @@
 # ADR 002 : Découpage temporel et validation
 
-Date : 09/12/2026 · Auteurs : Benlaama Issam, El Bellaloui Amr
+Date : 09/12/2026 · Auteurs : Benlaama Issam, EL BELLAOUI Amr
 
 ## Contexte
 Les données sont une série horaire (2016-2017) dont chaque valeur dépend des précédentes, et le modèle utilise la consommation passée (lags, moyennes glissantes). En production, il prévoit **le lendemain** à partir **du passé**. Une évaluation qui laisse le modèle voir des heures postérieures à celles qu'il prévoit donne des scores trop optimistes (fuite temporelle).

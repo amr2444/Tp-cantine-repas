@@ -1,6 +1,6 @@
 # ADR 003 : Contrat de l'API et protection par clé
 
-Date : 09/12/2026 · Auteurs : El Bellaloui Amr
+Date : 09/12/2026 · Auteurs : EL BELLAOUI Amr
 
 ## Contexte
 L'interface Streamlit, et demain un tableau de bord ou une GTB, doivent obtenir la prévision d'un jour sans connaître le modèle. Il faut fixer le contrat de l'API (ce qu'on envoie, ce qu'on reçoit, les codes d'erreur) et empêcher n'importe qui de l'utiliser.
