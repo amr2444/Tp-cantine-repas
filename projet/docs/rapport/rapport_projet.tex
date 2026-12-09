@@ -1,0 +1,522 @@
+% Rapport final du projet : prévision de la consommation électrique d'un bâtiment
+% Compile avec pdfLaTeX (Overleaf par défaut) ou XeLaTeX.
+\documentclass[11pt,a4paper]{report}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+  \usepackage[french]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setmainlanguage{french}
+\fi
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{bleu}{HTML}{1F4E79}
+\definecolor{gris}{HTML}{F3F4F6}
+\definecolor{grisfonce}{HTML}{4B5563}
+\definecolor{vert}{HTML}{15803D}
+\definecolor{orange}{HTML}{C2410C}
+\definecolor{violet}{HTML}{6D28D9}
+
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries\color{bleu}}{\thechapter}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{bleu}}{\thesection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{grisfonce}Prévision de la consommation électrique}
+\fancyhead[R]{\small\color{grisfonce}\leftmark}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstset{
+  basicstyle=\ttfamily\small, backgroundcolor=\color{gris},
+  frame=single, rulecolor=\color{gris}, breaklines=true, columns=fullflexible,
+  keywordstyle=\color{bleu}\bfseries, commentstyle=\color{grisfonce}\itshape,
+  stringstyle=\color{vert}, showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c c}}1 {ê}{{\^e}}1 {É}{{\'E}}1 {ù}{{\`u}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {°}{{$^\circ$}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {≥}{{$\geq$}}1 {≈}{{$\approx$}}1 {→}{{$\to$}}1
+}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\setlist{itemsep=2pt}
+\sloppy
+
+% ---------- À personnaliser ----------
+\newcommand{\etablissement}{[Établissement]}
+\newcommand{\enseignant}{[Nom de l'enseignant]}
+\newcommand{\depot}{\url{https://github.com/amr2444/Tp-cantine-repas}}
+
+\begin{document}
+
+% =====================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{1cm}
+  {\large\color{grisfonce}\etablissement\par}
+  \vspace{0.4cm}
+  {\large\color{grisfonce}Développement et déploiement d'applications intelligentes\par}
+  \vspace{2.5cm}
+  {\color{bleu}\rule{\linewidth}{1.2pt}\par}
+  \vspace{0.6cm}
+  {\fontsize{28}{34}\selectfont\bfseries\color{bleu} Prévision de la consommation\\[4pt] électrique d'un bâtiment\par}
+  \vspace{0.5cm}
+  {\Large Des relevés de compteur à une application déployable\par}
+  \vspace{0.4cm}
+  {\large Rapport de projet\par}
+  \vspace{0.6cm}
+  {\color{bleu}\rule{\linewidth}{1.2pt}\par}
+  \vspace{2cm}
+  {\large EL BELLAOUI Amr \\ BENLAAMA Issam \\ EL YOUNESSI Soulaimane \\ EL BERRANI Salaheddine \par}
+  \vfill
+  {\large Encadrant : \enseignant\par}
+  \vspace{0.3cm}
+  {\large Décembre 2026\par}
+  \vspace{0.3cm}
+  {\small Dépôt : \depot{} (dossier \code{projet/})\par}
+\end{titlepage}
+
+% =====================================================================
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Un bâtiment de bureaux consomme beaucoup plus d'électricité en journée qu'en pleine nuit, en semaine que le week-end, et pendant une vague de chaleur qu'au printemps. Le gestionnaire qui connaît à l'avance la courbe du lendemain peut éviter les dépassements de puissance, décaler des usages et préparer le chauffage ou la climatisation.
+
+Ce projet prévoit, heure par heure, la consommation électrique d'un jour donné pour un bâtiment réel : \emph{Hog\_office\_Betsy}, un immeuble de bureaux d'environ 23\,000~m² du jeu de données public \emph{Building Data Genome Project~2} (2016--2017). Le modèle s'appuie sur le calendrier, la température et la consommation passée (au moins 24~h avant l'heure prévue). Il est choisi sur une période de validation, puis mesuré une seule fois sur une période de test qu'il n'a jamais vue.
+
+Sur le second semestre 2017, le modèle retenu (\emph{gradient boosting}) commet une erreur moyenne de \textbf{181~kWh par heure}, contre \textbf{331~kWh} pour la méthode naïve qui recopie la semaine précédente : \textbf{45\,\% d'erreur en moins}, bien au-delà du seuil de 10\,\% que nous nous étions fixé avant le test. Le modèle est servi par une API REST protégée par une clé, consulté dans une interface Streamlit, testé automatiquement (26 tests) à chaque modification, conteneurisé avec Docker et versionné, données comprises, avec Git et DVC.
+
+\tableofcontents
+
+% =====================================================================
+\chapter{Introduction}
+
+\section{Le problème}
+La consommation électrique d'un bâtiment n'est pas constante. Elle dépend de l'heure (présence des occupants), du jour de la semaine, des jours fériés, de la saison et de la température extérieure (chauffage, climatisation). Sans prévision, le gestionnaire découvre les pics après coup : dépassement de la puissance souscrite, facture plus élevée, et peu de marge pour agir.
+
+\textbf{Objectif :} prévoir la consommation électrique horaire (en kWh) d'un bâtiment pour les 24 heures d'une journée, à partir de ce qu'on sait la veille au soir. C'est un problème de \textbf{régression sur série temporelle}.
+
+\section{Utilisateurs}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l L L@{}}
+\toprule
+\textbf{Utilisateur} & \textbf{Besoin} & \textbf{Usage de l'application} \\
+\midrule
+Gestionnaire du bâtiment & anticiper les pics & consulte la courbe prévue du lendemain \\
+Responsable énergie & réduire la facture & compare prévision et consommation réelle \\
+Autre logiciel (GTB, tableau de bord) & intégrer la prévision & appelle l'API \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Scénario principal :} l'utilisateur ouvre l'interface, choisit une date et obtient la courbe prévue heure par heure, avec la consommation réelle (quand elle est connue) et la méthode naïve pour comparaison.
+
+\section{Démarche}
+Le projet suit le cycle de vie complet d'une application intelligente, en reprenant les briques construites pendant les travaux pratiques du cours :
+\begin{enumerate}
+  \item des données réelles, nettoyées, et des variables sans fuite du futur ;
+  \item une baseline, deux modèles candidats, un découpage chronologique et un critère d'acceptation fixé à l'avance ;
+  \item une API qui sert le modèle, et une interface pour l'utilisateur ;
+  \item des tests automatiques, une intégration continue, Docker et le versionnement des données.
+\end{enumerate}
+
+\section{Organisation du dépôt}
+Le dépôt du groupe contient les travaux pratiques du cours (\code{TP/}) et le projet (\code{projet/}). Le projet est développé sur une branche, puis fusionné dans \code{main} après passage de l'intégration continue.
+
+\begin{lstlisting}
+projet/
+  monprojet/        config.py, data.py, train.py, predict.py, api/
+  ui/app.py         interface Streamlit
+  tests/            26 tests pytest (faux bâtiment, sans téléchargement)
+  notebooks/        exploration des données
+  docs/             étude de conception, décisions d'architecture (ADR)
+  Dockerfile, docker-compose.yml, requirements.txt
+.github/workflows/projet.yml   intégration continue du projet
+\end{lstlisting}
+
+% =====================================================================
+\chapter{Les données}
+
+\section{Source}
+Nous utilisons le \textbf{Building Data Genome Project~2} (BDG2), un jeu de données public de relevés horaires de compteurs de 1\,636 bâtiments non résidentiels, avec les relevés météo de chaque site. Nous avons retenu \textbf{Hog\_office\_Betsy} : un immeuble de bureaux d'environ 23\,000~m², fuseau US/Central, avec deux années complètes (2016 et 2017), soit 17\,544 heures.
+
+\begin{center}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Variable} & \textbf{Unité} & \textbf{Rôle} \\
+\midrule
+\code{timestamp} & date-heure, pas horaire & index temporel \\
+\code{consommation\_kwh} & kWh & \textbf{cible} \\
+\code{temperature} & °C & explicative (météo du site) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\code{python -m monprojet.data} télécharge une seule fois les fichiers source (environ 195~Mo, avec reprise en cas de coupure), ne garde que la colonne du bâtiment et la température de son site, puis écrit \code{data/batiment.csv}. Les données ne sont jamais dans Git : elles sont versionnées avec DVC (section~\ref{sec:dvc}).
+
+\section{Nettoyage}
+\begin{itemize}
+  \item \textbf{Pas horaire régulier} : les heures absentes sont recréées (valeur manquante), les doublons supprimés.
+  \item \textbf{Valeurs impossibles} : une consommation négative est remplacée par une valeur manquante.
+  \item \textbf{Petits trous seulement} : un trou de 6~heures au plus est comblé par interpolation linéaire ; un trou plus long reste vide, et les heures concernées sont écartées de l'apprentissage. Inventer une semaine entière de consommation fausserait le modèle.
+\end{itemize}
+
+\paragraph{Un bug trouvé par les tests.} Notre première version utilisait \code{interpolate(limit=6)}. Contrairement à ce que son nom laisse penser, cette option ne laisse pas les longs trous vides : elle remplit les \emph{6 premières heures} de n'importe quel trou, même d'une semaine. Le test \code{test\_les\_longs\_trous\_ne\_sont\_pas\_inventes} l'a révélé. La correction mesure la longueur de chaque trou et n'interpole que ceux de 6~heures au plus.
+
+\section{Ce que montre l'exploration}
+Le notebook \code{notebooks/exploration.ipynb} étudie la série avant toute modélisation :
+\begin{itemize}
+  \item le \textbf{rythme de bureau} : forte consommation de 8~h à 18~h en semaine, plus faible la nuit et le week-end ;
+  \item la \textbf{saison et la température} : la consommation augmente quand il fait très chaud (climatisation) ; la relation n'est pas linéaire ;
+  \item les \textbf{jours fériés} ressemblent davantage à un week-end qu'à un jour ouvré ;
+  \item la \textbf{mémoire de la série} : la consommation d'une heure ressemble fortement à celle de la même heure la veille et, plus encore, la semaine précédente.
+\end{itemize}
+Ces constats justifient les variables du chapitre suivant.
+
+% =====================================================================
+\chapter{Variables et validation}
+
+\section{Variables explicatives}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Variables} & \textbf{Ce qu'elles capturent} \\
+\midrule
+\code{heure}, \code{jour\_semaine}, \code{mois} & rythme de la journée, de la semaine, de l'année \\
+\code{week\_end}, \code{ferie} & jours sans activité (jours fériés fédéraux américains) \\
+\code{temperature} & chauffage et climatisation \\
+\code{lag\_24}, \code{lag\_48}, \code{lag\_168} & même heure 1 jour, 2 jours et 1 semaine avant \\
+\code{moyenne\_24h}, \code{moyenne\_7j} & niveau récent de consommation, arrêté 24~h avant \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Pas de fuite du futur}
+On prévoit jusqu'à 24~heures à l'avance : pour prévoir 23~h demain, on ne connaît que ce qui s'est passé jusqu'à ce soir. Toutes les variables historiques ont donc \textbf{au moins 24~heures} : pas de \code{lag\_1}, et les moyennes glissantes sont décalées de 24~h. Un test vérifie que \code{lag\_24}, \code{lag\_168} et \code{moyenne\_24h} ne lisent jamais une heure trop récente.
+
+\paragraph{Une limite assumée.} La température du jour prévu est la température \emph{mesurée}. En production, ce serait une température \emph{prévue} par la météo, moins exacte : l'erreur réelle serait un peu plus grande que celle mesurée ici.
+
+\section{Découpage chronologique}
+Un découpage aléatoire mélangerait des heures de test entre deux heures d'entraînement du même jour : le modèle « verrait » la veille et le lendemain, et ses scores seraient trop beaux. Nous découpons donc dans l'ordre du temps (ADR~002) :
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small]
+\fill[bleu!70] (0,0) rectangle (7.2,0.8) node[midway,white]{\textbf{Entraînement} · 2016 · 8\,593 h};
+\fill[orange!75] (7.2,0) rectangle (10.8,0.8) node[midway,white]{\textbf{Validation} · S1 2017};
+\fill[vert!75] (10.8,0) rectangle (14.4,0.8) node[midway,white]{\textbf{Test} · S2 2017};
+\node[below] at (9,0) {\scriptsize 4\,344 h};
+\node[below] at (12.6,0) {\scriptsize 4\,416 h};
+\draw[-{Stealth}] (0,1.1) -- (14.4,1.1) node[above left,font=\scriptsize]{temps};
+\end{tikzpicture}
+\caption{Les trois périodes, dans l'ordre du temps.}
+\end{figure}
+
+\begin{enumerate}
+  \item chaque modèle candidat est entraîné sur 2016 et mesuré sur la validation ;
+  \item celui qui a la plus petite erreur de validation est retenu ;
+  \item il est réentraîné sur entraînement + validation, puis mesuré \textbf{une seule fois} sur le test.
+\end{enumerate}
+
+\section{Métriques et critère d'acceptation}
+\begin{itemize}
+  \item \textbf{MAE} (erreur absolue moyenne, en kWh) : métrique principale, qui se lit directement (« on se trompe en moyenne de N~kWh par heure ») ;
+  \item \textbf{RMSE} : pénalise davantage les grosses erreurs, donc les pics ratés ;
+  \item \textbf{MAPE} (\%) : erreur relative, comparable d'un bâtiment à l'autre.
+\end{itemize}
+
+\textbf{Baseline :} la consommation de la même heure, 7 jours avant (\code{lag\_168}). Elle ne coûte rien et capte déjà le rythme de la semaine.
+
+\textbf{Critère d'acceptation (ADR~001), fixé avant le test :} le modèle est mis en service si sa MAE sur le test est inférieure d'\textbf{au moins 10\,\%} à celle de la baseline. \code{train.py} applique la règle lui-même : un modèle refusé n'est pas sauvegardé, et l'API ne peut pas le servir.
+
+% =====================================================================
+\chapter{Modèles et résultats}
+
+\section{Les candidats}
+\begin{itemize}
+  \item \textbf{Régression linéaire}, avec encodage one-hot de l'heure, du jour et du mois, et normalisation des variables numériques : simple et interprétable.
+  \item \textbf{Gradient boosting} (\code{HistGradientBoostingRegressor}, 400 itérations, taux d'apprentissage 0,05) : capte les effets non linéaires (température en U, interactions heure × jour).
+\end{itemize}
+
+\section{Résultats}
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+\textbf{Modèle} & \textbf{MAE val.} & \textbf{MAE test} & \textbf{RMSE test} & \textbf{MAPE test} \\
+\midrule
+Baseline « J-7 » & 170,4 & 330,9 & 516,3 & 67,7\,\% \\
+Régression linéaire & 142,3 & -- & -- & -- \\
+\textbf{Gradient boosting} (retenu) & \textbf{105,8} & \textbf{181,5} & \textbf{273,5} & \textbf{35,3\,\%} \\
+\bottomrule
+\end{tabular}
+\caption{Erreurs en kWh par heure. Seul le modèle retenu est mesuré sur le test.}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, width=12cm, height=4.6cm, xmin=0, xmax=380,
+  symbolic y coords={Gradient boosting,Baseline J-7},
+  ytick=data, nodes near coords, nodes near coords align={horizontal},
+  xlabel={MAE sur le test (kWh)}, bar width=14pt, enlarge y limits=0.5,
+  every node near coord/.append style={font=\small},
+  axis lines*=left, xmajorgrids,
+]
+\addplot[fill=bleu!70, draw=none] coordinates {(181.5,Gradient boosting) (330.9,Baseline J-7)};
+\end{axis}
+\end{tikzpicture}
+\caption{Sur le second semestre 2017, le modèle divise presque par deux l'erreur de la baseline.}
+\end{figure}
+
+\textbf{Gain de MAE sur le test : 45,2\,\%}, au-delà du seuil de 10\,\% : le modèle est \textbf{accepté}. Le gradient boosting l'emporte nettement sur la régression linéaire en validation (105,8 contre 142,3~kWh), ce qui confirme la non-linéarité vue dans l'exploration.
+
+\section{Validation contre test}
+L'erreur est plus grande sur le test (181,5~kWh) que sur la validation (105,8~kWh). Ce n'est pas un signe de sur-apprentissage : la baseline, qui n'apprend rien, double aussi son erreur (170 à 331~kWh). Le second semestre 2017 est simplement plus difficile à prévoir : été chaud, rentrée, et sans doute des changements d'usage du bâtiment. Leçon : une seule période de test donne une mesure fragile, et la performance dépend beaucoup de la période.
+
+\section{Analyse d'un jour : le 15 août 2017}
+Le jour présenté dans l'interface appartient à la période de test. Ce jour-là, l'erreur du modèle (213,6~kWh) est un peu \emph{supérieure} à celle de la baseline (205,7~kWh) : la moyenne du semestre cache des jours défavorables.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=14cm, height=7cm, xmin=0, xmax=23, ymin=500, ymax=2200,
+  xlabel={heure}, ylabel={kWh}, xtick={0,3,...,21,23},
+  legend style={at={(0.5,-0.2)}, anchor=north, font=\small, draw=none, legend columns=3, /tikz/every even column/.append style={column sep=10pt}},
+  grid=major, grid style={gray!20},
+]
+\addplot[very thick, black] coordinates {(0,1026.5) (1,962.8) (2,931.8) (3,853.6) (4,848.5) (5,827.5) (6,789.7) (7,854.1) (8,1114.3) (9,1310.0) (10,1358.8) (11,1319.6) (12,1418.0) (13,1452.3) (14,1482.0) (15,1301.6) (16,1302.7) (17,1362.0) (18,1850.3) (19,1839.3) (20,1741.0) (21,1639.1) (22,1503.2) (23,1455.3)};
+\addlegendentry{Consommation réelle}
+\addplot[very thick, bleu] coordinates {(0,921.1) (1,753.0) (2,708.6) (3,714.9) (4,708.5) (5,676.4) (6,790.6) (7,799.4) (8,829.7) (9,972.2) (10,1258.8) (11,1412.5) (12,1569.0) (13,1567.5) (14,1518.5) (15,1478.8) (16,1515.7) (17,1458.8) (18,1413.4) (19,1241.8) (20,1217.4) (21,1198.3) (22,1229.9) (23,1229.5)};
+\addlegendentry{Prévision (gradient boosting)}
+\addplot[thick, dashed, orange] coordinates {(0,955.5) (1,937.0) (2,934.6) (3,932.6) (4,903.0) (5,889.8) (6,911.4) (7,1013.2) (8,1166.0) (9,1482.8) (10,1912.2) (11,1925.1) (12,1852.5) (13,1797.8) (14,1776.2) (15,1744.5) (16,1695.1) (17,1969.0) (18,2081.2) (19,1905.2) (20,1784.2) (21,1660.6) (22,1479.8) (23,1530.0)};
+\addlegendentry{Baseline (J-7)}
+\end{axis}
+\end{tikzpicture}
+\caption{Hog\_office\_Betsy, 15 août 2017 (période de test).}
+\label{fig:jour}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{La journée de travail} (10~h--17~h) est bien suivie : le modèle reste proche du réel, alors que la baseline surestime de 300 à 600~kWh (la semaine précédente était plus chargée).
+  \item \textbf{La nuit} (0~h--6~h) est sous-estimée d'environ 140~kWh en moyenne : le modèle « attend » une nuit calme.
+  \item \textbf{La soirée} (18~h--21~h) est le point faible : la consommation réelle remonte à plus de 1\,800~kWh, et le modèle la sous-estime d'environ 500~kWh. La baseline, qui recopie la semaine précédente, avait cette hausse, sans doute un usage récurrent (climatisation, maintenance) que nos variables ne décrivent pas.
+\end{itemize}
+
+Pistes : ajouter la consommation de la veille au soir comme variable, l'humidité, ou entraîner un modèle par tranche horaire.
+
+% =====================================================================
+\chapter{L'application}
+
+\section{Architecture}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small,
+  box/.style={draw, rounded corners=3pt, align=center, minimum width=2.8cm, minimum height=1.05cm, fill=white},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, grisfonce}]
+\node[box, draw=orange] (src) {\textbf{BDG2}\\{\scriptsize 195 Mo}};
+\node[box, draw=orange, right=0.9cm of src] (data) {\code{data.py}\\{\scriptsize \code{batiment.csv}, DVC}};
+\node[box, draw=orange, right=0.9cm of data] (train) {\code{train.py}};
+\node[box, draw=orange, right=0.9cm of train] (model) {\code{models/}\\{\scriptsize \code{modele.joblib}}};
+\draw[arr] (src)--(data); \draw[arr] (data)--(train); \draw[arr] (train)--(model);
+\node[box, draw=bleu, minimum width=4.6cm, below=1.5cm of train] (api) {\textbf{API FastAPI} :8000\\{\scriptsize clé $\to$ schéma $\to$ \code{predict.py}}};
+\draw[arr] (model) |- (api);
+\draw[arr] (data) |- (api);
+\node[box, draw=violet, below left=1.3cm and -0.6cm of api] (ui) {\textbf{Streamlit} :8501};
+\node[box, draw=violet, below right=1.3cm and -0.6cm of api] (gtb) {\textbf{Autre logiciel}\\{\scriptsize GTB, tableau de bord}};
+\draw[arr] (ui)--node[left,font=\scriptsize]{\code{X-API-Key}}(api); \draw[arr] (gtb)--(api);
+\begin{scope}[on background layer]
+\node[draw=bleu, dashed, rounded corners, fill=bleu!4, inner sep=8pt, fit=(api)(ui), label={[anchor=south west]north west:Docker Compose}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Architecture de l'application.}
+\end{figure}
+
+\section{La prévision (\code{predict.py})}
+Au démarrage, le prévisionniste charge le modèle et l'historique du bâtiment, puis calcule les variables \textbf{avec le même code qu'à l'entraînement}. Pour un jour~J, il renvoie les 24 heures avec la prévision, la consommation réelle si elle est connue, la baseline, le total et le pic du jour. Il précise aussi si le jour appartient à la \textbf{période de test} : une prévision faite sur un jour d'entraînement paraît meilleure qu'en conditions réelles, et l'interface le signale.
+
+\begin{lstlisting}
+> python -m monprojet.predict 2017-08-15
+Hog_office_Betsy · 2017-08-15 · modèle : gradient_boosting
+ heure     prévu      réel  baseline
+ 00:00     921.1    1026.5     955.5
+ ...
+Total prévu : 27184.4 kWh · pic à 12:00
+\end{lstlisting}
+
+\section{L'API}
+Le client n'envoie qu'une date ; l'API calcule elle-même les variables (ADR~003). Ainsi, aucun client ne peut se tromper dans leur calcul.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Route} & \textbf{Rôle} \\
+\midrule
+\code{GET /health} & public : modèle chargé ? première et dernière date prévisibles \\
+\code{POST /v1/prevision} & \code{\{"date": "2017-08-15"\}} + en-tête \code{X-API-Key} : les 24 heures, le total, le pic, la période \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Les contrôles s'enchaînent dans un ordre fixe, et le premier qui échoue donne la réponse :
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small,
+  st/.style={draw, rounded corners=3pt, align=center, minimum width=2.25cm, minimum height=1.0cm},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[st, draw=violet] (r) {Route ?\\{\scriptsize non $\to$ 404}};
+\node[st, draw=red!70!black, right=0.4cm of r] (k) {Clé ?\\{\scriptsize non $\to$ 401}};
+\node[st, draw=orange, right=0.4cm of k] (d) {Date valide ?\\{\scriptsize non $\to$ 422}};
+\node[st, draw=bleu, right=0.4cm of d] (m) {Modèle ?\\{\scriptsize non $\to$ 503}};
+\node[st, draw=grisfonce, right=0.4cm of m] (h) {Historique ?\\{\scriptsize non $\to$ 404}};
+\node[st, draw=vert, below=0.6cm of h] (p) {Prévision\\{\scriptsize 200}};
+\draw[arr] (r)--(k); \draw[arr] (k)--(d); \draw[arr] (d)--(m); \draw[arr] (m)--(h); \draw[arr] (h)--(p);
+\end{tikzpicture}
+\caption{Contrôles successifs d'une requête \code{POST /v1/prevision}.}
+\end{figure}
+
+\paragraph{Sécurité.} La clé voyage dans l'en-tête \code{X-API-Key} (et non dans l'URL, recopiée dans les journaux), elle est lue dans \code{.env} (jamais dans Git ni dans l'image Docker) et comparée avec \code{secrets.compare\_digest}. CORS n'autorise que l'interface. \code{/health} reste public pour la surveillance. Le schéma Pydantic refuse les champs inconnus et les dates impossibles (30 février).
+
+\section{L'interface Streamlit}
+L'utilisateur choisit un jour, saisit la clé et clique sur « Prévoir ». L'interface affiche le total prévu, le pic et son heure, la MAE du jour comparée à celle de la baseline, la courbe des trois séries (figure~\ref{fig:jour}) et le tableau heure par heure. Si l'API est arrêtée, si la clé est fausse ou si la date est hors des données, un message clair indique quoi faire.
+
+% =====================================================================
+\chapter{Qualité et industrialisation}
+
+\section{Tests automatiques}
+Les 26 tests (\code{pytest}) fabriquent un \textbf{faux bâtiment} de deux ans (rythme de bureau, effet de la température, bruit) : ils ne téléchargent jamais les 195~Mo, ce qui permet de les lancer partout, y compris dans la CI.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l c L@{}}
+\toprule
+\textbf{Fichier} & \textbf{Tests} & \textbf{Ce qui est vérifié} \\
+\midrule
+\code{test\_data.py} & 6 & trous comblés ou laissés vides, valeurs négatives, variables d'au moins 24~h, week-end et jours fériés, découpage chronologique \\
+\code{test\_train.py} & 3 & métriques calculées à la main, modèle meilleur que la baseline et sauvegardé, choix sur la validation \\
+\code{test\_predict.py} & 6 & 24 heures, période signalée, dates sans historique refusées, modèle absent \\
+\code{test\_api.py} & 11 & \code{/health}, prévision avec clé, 401, 422 (date absente, impossible, texte, champ en trop), 404, 503 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\code{ruff} vérifie en plus le style et les erreurs simples.
+
+\section{Intégration continue}
+À chaque push et à chaque pull request qui touche \code{projet/}, GitHub Actions (\code{.github/workflows/projet.yml}) installe les versions figées, lance \code{ruff} et \code{pytest}, puis, seulement si les tests sont verts, construit l'image Docker. On ne fusionne dans \code{main} qu'une pull request verte.
+
+\section{Docker}
+L'image (\code{python:3.11-slim}) contient le code et les bibliothèques figées, installées \emph{avant} la copie du code pour profiter du cache des couches. Les données, le modèle et la clé n'y entrent pas : ils arrivent au lancement, par des volumes en lecture seule et par \code{.env}. \code{docker compose up -d --build} lance l'API (port 8000) et l'interface (port 8501), qui joint l'API par le nom de son service (\code{http://api:8000}).
+
+\section{Versionnement des données (DVC)}
+\label{sec:dvc}
+\code{data/batiment.csv} ne va pas dans Git. DVC le range dans un cache puis dans un stockage, et Git ne garde qu'un reçu de quelques lignes (empreinte md5 et taille). Un coéquipier récupère exactement les mêmes données avec \code{git pull} puis \code{dvc pull}, sans relancer le téléchargement.
+
+\section{Versions figées}
+\code{requirements.txt} fixe les versions exactes (\code{scikit-learn==1.8.0}, etc.) : un modèle enregistré par une version de scikit-learn doit être relu par la même version.
+
+% =====================================================================
+\chapter{Décisions, risques et limites}
+
+\section{Décisions d'architecture}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l L L@{}}
+\toprule
+\textbf{ADR} & \textbf{Décision} & \textbf{Ce qu'on accepte en échange} \\
+\midrule
+001 & modèle accepté si MAE test $\leq$ 90\,\% de la baseline & 10\,\% est un choix d'équipe, pas une valeur métier \\
+002 & découpage 2016 / S1~2017 / S2~2017, variables d'au moins 24~h & une seule mesure de test, qui ne dit rien de l'hiver \\
+003 & une date en entrée, clé dans \code{X-API-Key} & l'API doit avoir accès à l'historique \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Risques}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l L L@{}}
+\toprule
+\textbf{Risque} & \textbf{Conséquence} & \textbf{Mesure} \\
+\midrule
+Fuite temporelle & scores trop optimistes & découpage chronologique, variables d'au moins 24~h, testées \\
+Compteur défaillant, trous & modèle biaisé & nettoyage documenté et testé \\
+Changement d'usage du bâtiment & dérive du modèle & réentraînement, suivi de la MAE \\
+Événements rares (canicule, fermeture) & grosses erreurs ponctuelles & suivi de la RMSE, analyse des erreurs \\
+Température future inconnue & erreur plus grande en production & température prévue, ou modèle sans météo en repli \\
+Clé divulguée & usage non autorisé & clé hors de Git et de l'image, à changer si elle fuit \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Limites}
+\begin{itemize}
+  \item Un seul bâtiment, deux années : les résultats ne se généralisent pas tels quels.
+  \item Une seule période de test (été-automne 2017) ; une validation croisée temporelle (\code{TimeSeriesSplit}) serait plus solide.
+  \item La température du jour prévu est la température mesurée, pas une prévision météo.
+  \item L'API ne prévoit que les jours présents dans les données ; prévoir réellement demain demande de lui fournir la consommation du jour et la météo prévue.
+  \item La soirée est mal prévue (section 4.4) ; MAPE encore élevée (35\,\%).
+\end{itemize}
+
+\section{Perspectives}
+Ajouter l'humidité et la température prévue ; tester d'autres bâtiments du BDG2 en changeant la variable \code{BATIMENT} ; suivre les entraînements avec MLflow ; publier l'image depuis la CI pour chaque version ; surveiller l'écart entre prévision et réalité en production et réentraîner quand il augmente.
+
+% =====================================================================
+\chapter{Organisation du travail}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\textbf{Membre} & \textbf{Parties} \\
+\midrule
+EL BELLAOUI Amr & structure du dépôt, étude de conception, \code{config.py}, \code{data.py}, \code{train.py}, \code{predict.py}, API, intégration continue \\
+BENLAAMA Issam & exploration des données (notebook), décisions d'architecture (ADR 001 seuil, ADR 002 validation) \\
+EL YOUNESSI Soulaimane & interface Streamlit, Dockerfile, docker-compose \\
+EL BERRANI Salaheddine & tests pytest, versionnement des données (DVC) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\chapter{Conclusion}
+
+Nous avons construit une application complète de prévision de la consommation électrique d'un bâtiment réel : des relevés publics nettoyés, des variables qui ne regardent jamais le futur, un modèle choisi honnêtement sur une période de validation et mesuré sur une période de test, servi par une API sécurisée, consulté dans une interface, testé, conteneurisé et versionné.
+
+Le gradient boosting réduit de 45\,\% l'erreur de la méthode naïve sur le second semestre 2017, au-delà de notre critère de 10\,\%. L'analyse d'un jour particulier montre aussi ses limites : la soirée est mal prévue, et la qualité dépend beaucoup de la période. Ces constats guident la suite : de meilleures variables, plusieurs périodes de test, et une surveillance du modèle en service.
+
+% =====================================================================
+\appendix
+\chapter{Commandes}
+\begin{lstlisting}
+python -m venv .venv ; .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m monprojet.data                 # données (≈195 Mo, une fois)
+python -m monprojet.train                # choix, mesure, sauvegarde du modèle
+python -m monprojet.predict 2017-08-15   # prévision d'un jour
+python -m pytest ; ruff check monprojet tests ui
+copy .env.example .env                   # puis choisir une clé
+uvicorn monprojet.api.main:app --env-file .env
+python -m streamlit run ui/app.py
+docker compose up -d --build
+dvc init --subdir ; dvc add data/batiment.csv ; dvc push
+\end{lstlisting}
+
+\end{document}

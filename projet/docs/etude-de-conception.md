@@ -1,7 +1,7 @@
 # Étude de conception
 
 **Projet :** Prévision de la consommation électrique d'un bâtiment
-**Équipe :** El Bellaloui Amr, Benlaama Issam, EL Younessi Soulaimane, El Berrani Salaheddine
+**Équipe :** EL BELLAOUI Amr, Benlaama Issam, EL Younessi Soulaimane, El Berrani Salaheddine
 
 ---
 
@@ -96,7 +96,7 @@ données (data/)  →  monprojet/data.py   →  monprojet/train.py  →  models/
 
 | Membre | Parties |
 |---|---|
-| El Bellaloui Amr | structure du dépôt, étude de conception, `config.py`, `data.py`, `train.py`, `predict.py`, API, CI |
+| EL BELLAOUI Amr | structure du dépôt, étude de conception, `config.py`, `data.py`, `train.py`, `predict.py`, API, CI |
 | Benlaama Issam | notebooks d'exploration, ADR (seuil, validation) |
 | EL Younessi Soulaimane | interface Streamlit, Dockerfile, docker-compose |
 | El Berrani Salaheddine | tests pytest, DVC |

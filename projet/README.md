@@ -8,7 +8,7 @@ L'application prévoit la consommation électrique horaire d'un bâtiment pour l
 
 | Membre | Rôle principal |
 |---|---|
-| El Bellaloui Amr | Données, modèle, prédiction, API, CI |
+| EL BELLAOUI Amr | Données, modèle, prédiction, API, CI |
 | Benlaama Issam | Exploration des données (notebooks), décisions d'architecture (ADR) |
 | EL Younessi Soulaimane | Interface Streamlit, Docker |
 | El Berrani Salaheddine | Tests (pytest), versionnement des données (DVC) |
