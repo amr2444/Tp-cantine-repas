@@ -1,0 +1,10 @@
+# Ce dont l'image a besoin pour servir l'API et l'interface, versions figées.
+# Ni jupyter, ni matplotlib, ni pytest, ni dvc : on n'explore, ne teste ni ne versionne dans l'image.
+numpy==2.4.4
+pandas==3.0.2
+scikit-learn==1.8.0
+joblib==1.5.3
+fastapi==0.141.1
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+streamlit==1.66.1

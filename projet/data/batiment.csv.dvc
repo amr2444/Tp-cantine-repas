@@ -1,0 +1,5 @@
+outs:
+- md5: e8bae12b5d8947b0ed4ab4bca9aa7086
+  size: 612560
+  hash: md5
+  path: batiment.csv
